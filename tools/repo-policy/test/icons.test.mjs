@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkIconSvg, checkSvgPlacement, pathEndpoints } from '../src/icons.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { ICON_GUIDANCE, checkIconSvg, checkSvgPlacement, pathEndpoints, runIcons } from '../src/icons.mjs'
 
 const ROOT =
   'xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
@@ -79,4 +83,18 @@ await test('플러그인 src 안의 SVG만 거부하고 패키지 로고는 허�
     violations.map(({ file }) => file),
     ['packages/a/src/icons/x.svg']
   )
+})
+
+await test('아이콘 규칙을 어길 때만 재사용과 Lucide 판단 지침을 함께 보고한다', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'repo-policy-icons-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  await mkdir(join(root, 'tools/ui/src/icons'), { recursive: true })
+  const file = join(root, 'tools/ui/src/icons/check.svg')
+  await writeFile(file, svg('<path d="m4 13 5 5L20 6"/>'))
+  assert.deepEqual(runIcons(root), [])
+  await writeFile(file, svg('<path d="m4 13 5 5L20 6"/>', ROOT.replace('stroke-width="2"', 'stroke-width="1.5"')))
+  const messages = runIcons(root).map((violation) => violation.message)
+  assert.equal(messages.at(-1), ICON_GUIDANCE)
+  assert.match(ICON_GUIDANCE, /lucide\.dev/u)
 })

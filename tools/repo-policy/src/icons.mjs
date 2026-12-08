@@ -255,6 +255,11 @@ export function checkSvgPlacement(files) {
     .map((file) => ({ file, message: `아이콘 SVG는 ${ICON_DIR}에 두고 @dungsil/dsh-ui로 내보내 재사용합니다.` }))
 }
 
+/** Judgment the checks cannot make, shown only when an icon rule fails (replaces the former creating-icons skill). */
+export const ICON_GUIDANCE =
+  'DSH primitives에 같은 의미의 아이콘이 있으면 새로 그리지 않고 tools/ui/src/icons.ts에서 재노출합니다. ' +
+  '새로 그릴 때는 https://lucide.dev/guide/design/icon-design-guide 를 따르고 주변 아이콘과 시각적 중심·부피·밀도를 맞춥니다.'
+
 export function runIcons(root) {
   const files = listRepoFiles(root)
   const violations = checkSvgPlacement(files)
@@ -265,5 +270,6 @@ export function runIcons(root) {
       violations.push({ file, message })
     }
   }
+  if (violations.length > 0) violations.push({ file: ICON_DIR, message: ICON_GUIDANCE })
   return violations
 }
