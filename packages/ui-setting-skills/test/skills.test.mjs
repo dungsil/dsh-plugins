@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { release, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
@@ -18,6 +18,11 @@ import * as plugin from '../dist/index.js'
 const method = 'dungsil-ui-setting-skills/list'
 const url = `http://localhost/api/${method}`
 const owner = { principal: { kind: 'owner' }, interactions: 'answer' }
+
+// WSL에서는 openNativePath가 xdg-open 대신 wslpath와 실제 explorer.exe를 실행해 Windows에 오류 창을 띄운다.
+const wsl =
+  process.platform === 'linux' &&
+  (Boolean(process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP) || release().toLowerCase().includes('microsoft'))
 
 async function fixture(t, withRegistry = false) {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'dsh-skills-test-')))
@@ -214,7 +219,7 @@ await test('없는 루트는 빈 결과를 반환하고 다음 요청에서 추�
 
 await test(
   '소유자에 대해서만 발견된 사용자 스킬 폴더를 열고 네이티브 실패를 보고한다',
-  { skip: process.platform !== 'linux' },
+  { skip: process.platform !== 'linux' || wsl },
   async (t) => {
     const h = await fixture(t)
     const paths = [
