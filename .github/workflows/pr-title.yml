@@ -1,0 +1,28 @@
+name: PR Convention
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  convention:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: 26.13.0
+      - name: Check PR title
+        run: node tools/repo-policy/src/cli.mjs pr-title --text "$PR_TITLE"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+      - name: Check PR body
+        run: node tools/repo-policy/src/cli.mjs pr-body --text "$PR_BODY"
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

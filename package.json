@@ -36,7 +36,8 @@
     "yaml": "2.9.1"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged --hide-all"
+    "pre-commit": "pnpm exec lint-staged --hide-all",
+    "commit-msg": "node tools/repo-policy/src/cli.mjs commit-msg \"$1\""
   },
   "devEngines": {
     "runtime": {
