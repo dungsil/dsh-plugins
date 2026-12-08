@@ -270,6 +270,19 @@ await test('해제 뒤에는 캐시를 쓰지 않고 다른 플러그인이 덮�
   assert.equal(service.metaOf('a', PARENT), 'foreign')
 })
 
+await test('해제 뒤에 남은 wrapper를 불러도 원본만 부르고 캐시를 다시 쌓지 않는다', () => {
+  const { cache, service } = harness()
+  const retained = service.metaOf.bind(service)
+  service.values.set('a', { title: 'A' })
+
+  cache.dispose()
+
+  assert.deepStrictEqual(retained('a', PARENT), { title: 'A' })
+  assert.deepStrictEqual(retained('a', PARENT), { title: 'A' })
+  assert.deepStrictEqual(service.calls, ['a', 'a'])
+  assert.equal(cache.size(), 0)
+})
+
 await test('이미 인스턴스에 덮어쓴 메서드가 있으면 그것을 원본으로 삼고 해제 때 되돌린다', () => {
   const service = new FakeService()
   Object.defineProperty(service, 'metaOf', { configurable: true, value: inner, writable: true })

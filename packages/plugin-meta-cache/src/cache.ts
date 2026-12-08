@@ -1,4 +1,4 @@
-import { setTimeout as sleep } from 'node:timers/promises'
+import { setImmediate } from 'node:timers/promises'
 
 /** 감쌀 서비스의 최소 표면. 실제 `PluginPackages`가 이 모양이다. */
 export interface PluginPackagesLike {
@@ -42,9 +42,9 @@ type MetaOf = (specifier: string, parentURL: string) => unknown
 
 const keyOf = ({ parentURL, specifier }: MetaKey): string => `${parentURL}\u0000${specifier}`
 
-// 정지 중인 프로세스를 대기만으로 붙잡지 않도록 타이머를 `ref: false`로 둔다.
+// 타이머 큐를 거치지 않고 다음 check 단계로 양보한다. 정지 중인 프로세스를 붙잡지 않도록 `ref: false`로 둔다.
 const defaultYield = async (): Promise<void> => {
-  await sleep(0, null, { ref: false })
+  await setImmediate(undefined, { ref: false })
 }
 
 const ownMetaOf = (target: object): unknown => {
@@ -190,6 +190,8 @@ export const installMetaCache = (service: PluginPackagesLike, options: MetaCache
   const decode = (entry: Entry): unknown => (entry.json === null ? undefined : JSON.parse(entry.json))
 
   const wrapper = function wrapper(specifier: string, parentURL: string): unknown {
+    // 해제 뒤에도 다른 플러그인이 이 함수를 붙잡고 부를 수 있으므로 캐시를 다시 쌓지 않는다.
+    if (disposed) return original(specifier, parentURL)
     const item: MetaKey = { parentURL, specifier }
     const key = keyOf(item)
     try {
