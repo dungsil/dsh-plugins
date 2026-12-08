@@ -59,8 +59,6 @@ export class RepositoryReads {
   private readonly pending = new Map<string, Pending>()
   private readonly now: () => number
   private readonly lifetime: AbortSignal
-  /** 캐시를 비우거나 한 호스트를 잊은 횟수. 진행 중이던 읽기의 옛 답을 다시 캐시하지 않게 한다. */
-  private version = 0
 
   /**
    * @param lifetime 서비스 수명 신호. 취소되면 진행 중인 모든 공유 읽기가 멈춘다.
@@ -120,12 +118,22 @@ export class RepositoryReads {
 
   /** 캐시와 진행 중인 공유 읽기를 모두 버린다. 공급자 구성이 바뀌면 답이 달라질 수 있다. */
   clear(): void {
-    this.version += 1
     this.cached.clear()
     for (const pending of this.pending.values()) {
       pending.controller.abort(new Error('Repository reads were cleared'))
     }
     this.pending.clear()
+  }
+
+  /**
+   * 한 공급자 계열의 캐시와 진행 표만 버린다. 다른 계열의 답과 진행 중인 읽기는 그대로 둔다.
+   * 이미 기다리는 호출자는 그 실행의 결과를 끝까지 받지만 그 결과는 캐시하지 않고, 버린 뒤에 온 호출은
+   * 옛 실행에 합류하지 않고 새 공급자 구성으로 읽는다.
+   * @param family 공급자 구성이 바뀐 계열.
+   */
+  clearFamily(family: string): void {
+    const prefixes = [`login:${family}:`, `head:${family}:`]
+    this.forget((key) => prefixes.some((prefix) => key.startsWith(prefix)))
   }
 
   /**
@@ -136,8 +144,14 @@ export class RepositoryReads {
    */
   forgetHost(host: string): void {
     const suffix = `:${host.toLowerCase()}`
-    const forgotten = (key: string): boolean => key.startsWith('login:') && key.endsWith(suffix)
-    this.version += 1
+    this.forget((key) => key.startsWith('login:') && key.endsWith(suffix))
+  }
+
+  /**
+   * 조건에 맞는 캐시와 진행 표 항목을 버린다. 진행 표에서 빠진 실행은 끝나도 캐시하지 않는다.
+   * @param forgotten 버릴 키를 고르는 조건.
+   */
+  private forget(forgotten: (key: string) => boolean): void {
     for (const key of this.cached.keys()) {
       if (forgotten(key)) {
         this.cached.delete(key)
@@ -199,7 +213,7 @@ export class RepositoryReads {
 
   /**
    * 공유 실행 하나를 실제로 읽고 결과를 약속에 넘긴다. 진행 표에서의 제거는 여기서 끝내고,
-   * 잊힌 사이에 끝난 읽기는 캐시하지 않는다.
+   * 진행 표에서 빠지거나 다른 실행으로 바뀐 사이에 끝난 읽기는 캐시하지 않는다.
    */
   private async read<Value>(
     key: string,
@@ -208,10 +222,9 @@ export class RepositoryReads {
     settlement: Settlement<Value>,
     run: (signal: AbortSignal) => Promise<{ readonly ttl: number; readonly value: Value }>
   ): Promise<void> {
-    const { version } = this
     try {
       const { ttl, value } = await run(operation)
-      if (!operation.aborted && version === this.version) {
+      if (!operation.aborted && this.pending.get(key)?.controller === controller) {
         this.remember(key, { until: this.now() + ttl, value })
       }
       settlement.resolve(value)
