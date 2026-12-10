@@ -14,7 +14,11 @@ const prefixArb = fc.oneof(
 
 const safeSegmentArb = fc.stringMatching(/^[A-Za-z0-9_ 가-힣-]{1,20}$/u)
 
-const directoryArb = fc.array(safeSegmentArb, { minLength: 1, maxLength: 5 }).map((parts) => parts.join('/'))
+// validSettings rejects whitespace-only directories, so the "valid" generator must not produce them.
+const directoryArb = fc
+  .array(safeSegmentArb, { minLength: 1, maxLength: 5 })
+  .map((parts) => parts.join('/'))
+  .filter((directory) => directory.trim().length > 0)
 
 const worktreeArb = fc.record({
   cleanupOnArchive: fc.boolean(),

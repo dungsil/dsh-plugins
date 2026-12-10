@@ -245,23 +245,20 @@ await test('automationSessionIds는 예약 대상과 실제 전달 대상을 모
         if (item.lastDelivery?.targetSessionId) assert.ok(ids.has(item.lastDelivery.targetSessionId))
       }
       const tasks = toWakeTasks(entries)
-      for (const task of tasks) {
+      // One task per qualifying entry, in entry order; `active` belongs to that entry, not to its session.
+      const sources = entries.filter(
+        (item) =>
+          item.target.kind === 'session' &&
+          item.target.sessionId !== undefined &&
+          Number.isFinite(Date.parse(item.scheduledAt))
+      )
+      assert.equal(tasks.length, sources.length)
+      tasks.forEach((task, index) => {
         assert.equal(typeof task.sessionId, 'string')
         assert.ok(Number.isFinite(task.scheduledAt))
-        assert.equal(
-          task.active,
-          entries.some((item) => item.target.sessionId === task.sessionId && item.status === 'active')
-        )
-      }
-      assert.equal(
-        tasks.length,
-        entries.filter(
-          (item) =>
-            item.target.kind === 'session' &&
-            item.target.sessionId !== undefined &&
-            Number.isFinite(Date.parse(item.scheduledAt))
-        ).length
-      )
+        assert.equal(task.sessionId, sources[index].target.sessionId)
+        assert.equal(task.active, sources[index].status === 'active')
+      })
     }),
     { numRuns: 100 }
   )
