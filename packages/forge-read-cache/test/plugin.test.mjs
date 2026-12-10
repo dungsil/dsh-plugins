@@ -72,7 +72,7 @@ const consumerOf = async (ctx, setup = () => {}) => {
   return consumer
 }
 
-await describe('저장소 단위 forge 읽기 공유 플러그인', async () => {
+await describe('플러그인은 저장소 단위로 forge 읽기를 공유한다', async () => {
   await it('forge 서비스만 주입하고 플러그인 이름을 유지한다', () => {
     assert.equal(name, 'dungsil-forge-read-cache')
     assert.deepEqual([...inject], ['forge'])

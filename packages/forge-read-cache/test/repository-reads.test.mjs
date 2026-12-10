@@ -124,7 +124,7 @@ const readInOrder = async (branches, read) => {
 const branchesOf = (count, prefix = 'feat') =>
   Array.from({ length: count }, (_value, index) => `${prefix}/${String(index)}`)
 
-await describe('저장소 단위 읽기 공유', async () => {
+await describe('RepositoryReads는 저장소 단위로 읽기를 공유한다', async () => {
   await it('같은 호스트의 로그인 확인은 한 번만 실행하고 결과를 나눠 쓴다', async () => {
     const reads = new RepositoryReads(new AbortController().signal)
     const probe = probeOf(READY)
