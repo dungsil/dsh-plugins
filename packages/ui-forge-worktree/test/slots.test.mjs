@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import test from 'node:test'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { runInThisContext } from 'node:vm'
+
+const { SlotCore } = await loadSlotsRuntime()
+
+// alpha.4부터 패키지 루트는 `apply`만 내보내고 SlotCore는 브라우저 번들(`/client`)에만 있다.
+async function loadSlotsRuntime() {
+  const root = await import('@deepseek-ai/dsh-client-ui-slots')
+  if (typeof root.SlotCore === 'function') return root
+  const require = createRequire(import.meta.url)
+  const source = await readFile(require.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
+  let exports
+  const window = { __ModuleLoader__: { load: ({ factory }) => (exports = factory(require)) } }
+  runInThisContext(`(function (window) {\n${source}\n})`)(window)
+  return exports
+}
 
 await test('같은 ID의 낮은 우선순위는 기본 옵션만 교체하고 해제하면 원래 옵션을 복원한다', () => {
   const core = new SlotCore()

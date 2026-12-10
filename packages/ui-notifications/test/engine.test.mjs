@@ -18,9 +18,12 @@ function store(value) {
 }
 
 /** Fakes the DSH list, status map, connection state, event windows and timers. */
-function environment({ connected = true, pending = {}, running = {} } = {}) {
+function environment({ connected = true, pending = {}, running = {}, origins = {} } = {}) {
   const ids = ['a', 'b']
-  const rows = (runningMap) => Object.fromEntries(ids.map((id) => [id, { running: runningMap[id] ?? false }]))
+  const rows = (runningMap) =>
+    Object.fromEntries(
+      ids.map((id) => [id, { running: runningMap[id] ?? false, ...(origins[id] ? { origin: origins[id] } : {}) }])
+    )
   const list = store({ ids, byId: rows(running), phase: 'ready' })
   const statusOf = (pendingMap, runningMap) =>
     new Map(
@@ -160,6 +163,17 @@ await test('실행 중인 세션의 completed turn/end만 완료로 알린다', 
   env.append('a', { type: 'turn/start', data: { turn: 3 } })
   env.append('a', end(3, 'completed'))
   assert.deepEqual(env.emitted, [{ key: 'completed:a:3', kind: 'completed', sessionId: 'a' }])
+})
+
+await test('subagent 세션은 완료를 감시하지 않고 side 세션은 일반 세션처럼 감시한다', async () => {
+  const env = environment({ origins: { a: 'subagent', b: 'side' } })
+  env.flush(SETTLE_MS)
+  env.setRunning({ a: true, b: true })
+  assert.equal(env.watches.has('a'), false)
+  env.watches.get('b').resolve()
+  await tick()
+  env.append('b', end(1, 'completed'))
+  assert.deepEqual(env.emitted, [{ key: 'completed:b:1', kind: 'completed', sessionId: 'b' }])
 })
 
 await test('오류·취소·중단·max-tokens로 끝난 턴은 완료로 알리지 않는다', async () => {

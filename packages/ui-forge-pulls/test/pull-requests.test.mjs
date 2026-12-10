@@ -190,6 +190,14 @@ async function fixture(
       }
     },
   })
+  const prepared = []
+  ctx.provide('sessions', {
+    get: () => undefined,
+    prepare: (data, options) => {
+      prepared.push({ id: data.header.id, mode: options.mode, seq: data.seq })
+      return { id: data.header.id }
+    },
+  })
   let mode = 'danger-full-access'
   const confined = []
   ctx.provide('sandbox', {
@@ -260,6 +268,8 @@ async function fixture(
     inspections,
     activations,
     closes,
+    prepared,
+    ctx,
     summary: (peer = owner, requestUrl) => rpc(peer, 'test', undefined, requestUrl, true),
     lookup: (requestUrl, peer = owner) => rpc(peer, 'test', undefined, requestUrl),
     action: (input = {}, peer = owner) =>
@@ -512,6 +522,31 @@ await describe('PR RPC는 조회와 변경 계약을 유지한다', { concurrenc
     assert.deepEqual(f.inspections, ['test', 'test'])
     assert.deepEqual(f.activations, [])
     assert.deepEqual(f.closes, ['test', 'test'])
+    assert.deepEqual(f.prepared, [
+      { id: 'test', mode: 'restore', seq: 0 },
+      { id: 'test', mode: 'restore', seq: 0 },
+    ])
+  })
+
+  await test('sessionData 서비스가 있으면 콜드 세션을 sessionPersistence 대신 sessionData로 읽는다', async (t) => {
+    const f = await fixture(t)
+    const opened = []
+    f.ctx.provide('sessionData', {
+      open: async (id, options) => {
+        opened.push({ id, mode: options.mode })
+        options.signal.throwIfAborted()
+        return {
+          header: { version: SESSION_FORMAT_VERSION, id, cwd: '/', createdAt: 0, isSeeded: false },
+          inheritedEventCount: 0,
+          snapshotEvents: () => [{ type: 'turn/start', seq: 0, time: 0, data: {} }],
+        }
+      },
+    })
+    assert.equal((await f.rpc()).ok, true)
+    assert.deepEqual(opened, [{ id: 'test', mode: 'read' }])
+    assert.deepEqual(f.inspections, [])
+    assert.deepEqual(f.activations, [])
+    assert.deepEqual(f.prepared, [{ id: 'test', mode: 'restore', seq: 1 }])
   })
 
   await test('현재 브랜치의 PR만 표시하고, 없는 요청·실패한 조회·CLI 없음을 구분한다', async (t) => {

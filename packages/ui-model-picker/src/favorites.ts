@@ -1,4 +1,5 @@
-import type { ModelProviderGroup, ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelProviderGroup } from './catalog.js'
 
 const storageKey = 'dungsil.model-picker.favorites'
 

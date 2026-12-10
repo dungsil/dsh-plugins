@@ -1,10 +1,34 @@
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
 import { setImmediate as tick } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
 import test, { mock } from 'node:test'
-import { Session, SessionId, pluginRecordOf } from '@deepseek-ai/dsh-session'
+import * as SessionModule from '@deepseek-ai/dsh-session'
 
 import { apply, MAX_RETRIES, RETRY_DELAY_MS } from '../dist/index.js'
-import { ARCHIVED_RECORD, mergeArchiveProjection } from '../src/projection.ts'
+import { ARCHIVED_RECORD, mergeArchiveProjection, pluginRecordOf } from '../src/projection.ts'
+
+const createSession = await loadSessionRuntime()
+
+// alpha.4부터 런타임 `Session`과 `appendPluginRecord`는 `@deepseek-ai/dsh-session-store`에 있다.
+// 테스트와 빌드 산출물이 같은 store 인스턴스를 불러오므로 실제 기록 경로를 그대로 검증한다.
+async function loadSessionRuntime() {
+  if (typeof SessionModule.Session?.create === 'function') {
+    return (id) => SessionModule.Session.create(SessionModule.SessionId(id))
+  }
+  const storePath = createRequire(import.meta.url).resolve('@deepseek-ai/dsh-session-store')
+  const { Session } = await import('@deepseek-ai/dsh-session-store')
+  // dsh-session-data는 store의 peer라서 store 위치에서 해석한다.
+  const { ArraySessionData } = await import(
+    pathToFileURL(createRequire(storePath).resolve('@deepseek-ai/dsh-session-data')).href
+  )
+  const { SessionId, buildSessionHeader, checkSessionLog } = SessionModule
+  return (id) => {
+    const sessionId = SessionId(id)
+    const log = checkSessionLog(sessionId, buildSessionHeader(sessionId, { createdAt: 1 }), [], undefined, 'snapshot')
+    return Session.fromData(new ArraySessionData(log), { mode: 'create' })
+  }
+}
 
 const ref = {
   number: 7,
@@ -24,7 +48,7 @@ const settle = async () => {
 }
 
 function harness(initial = [], options = {}) {
-  const session = Session.create(SessionId('session-one'))
+  const session = createSession('session-one')
   const watches = new Set()
   const handlers = new Map()
   const cleanups = []

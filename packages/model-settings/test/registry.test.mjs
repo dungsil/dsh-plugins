@@ -11,6 +11,7 @@ import Llm, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import * as plugin from '../dist/index.js'
 
 const owner = { principal: { kind: 'owner' }, interactions: 'answer' }
@@ -147,12 +148,8 @@ async function fixture(t, { enabled = true, duplicate = false, withSystemPrompt 
       await root.plugin(Projections)
       await root.plugin(SystemPrompt)
       await root.plugin(Tools, {})
-      root.tools.setExecutor({
-        describe: (definitions) => ({
-          schemas: definitions.map(({ name, description, parameters }) => ({ name, description, parameters })),
-        }),
-        execute: async () => ({ results: [], additionalContexts: [], concluded: false }),
-      })
+      // Same as @deepseek-ai/dsh-tool-registry-native: alpha.4 needs a root registry.
+      root.tools.setRoot(new NativeToolRegistry())
     }
     root.llm.registerAdapter(['chat', 'aux'], new Adapter())
   })

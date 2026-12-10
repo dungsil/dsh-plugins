@@ -8,7 +8,7 @@ import Llm, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import SkillRegistry, { isModelInvocable, isUserInvocable, renderSkillContent } from '@deepseek-ai/dsh-skill'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as plugin from '../dist/index.js'
 
@@ -115,7 +115,7 @@ await test('쓰기 도구는 선택된 모델과 입력만 사용하고 파이�
   await ctx.plugin(Projections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(SkillRegistry)
   class WritingAdapter extends LlmAdapter {
     requests = []
@@ -264,7 +264,7 @@ await test('선택적 모델 설정 서비스는 나중에 연결되고 해제�
   await ctx.plugin(Projections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(SkillRegistry)
   class RecordingAdapter extends LlmAdapter {
     requests = []

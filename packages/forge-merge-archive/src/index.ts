@@ -10,10 +10,10 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionChangeRequest } from '@deepseek-ai/dsh-experimental-forge-session'
-import { appendPluginRecord } from '@deepseek-ai/dsh-session'
 import type { WorkspaceRegistry } from '@deepseek-ai/dsh-workspace'
 
 import { archiveReady, mergedUrls } from './archive.js'
+import { appendPluginRecord } from './plugin-record.js'
 import { ARCHIVED_RECORD, mergeArchiveProjection } from './projection.js'
 
 export const name = 'dungsil-forge-merge-archive'
@@ -137,7 +137,7 @@ export const apply = async (ctx: Context, config: Config = {}): Promise<void> =>
     await workspace.archiveSession(agent.session.id)
     watch.attempts = 0
     try {
-      appendPluginRecord(agent.session, ARCHIVED_RECORD, { urls })
+      await appendPluginRecord(agent.session, ARCHIVED_RECORD, { urls })
     } catch (error) {
       warn(error)
     }

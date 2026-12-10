@@ -83,6 +83,7 @@ async function fixture(t) {
       }
     },
   })
+  ctx.provide('sessions', { get: () => undefined, prepare: (data) => ({ id: data.header.id }) })
   ctx.provide('forge', {})
   ctx.provide('forgeSession', { changeRequests: () => [] })
   const fork = ctx.plugin(plugin, { provider: 'auto' })

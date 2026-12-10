@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import { installStyles, localizedCopy, useLocaleSnapshot } from '@dungsil/dsh-ui/client'
 import { IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconStarOutlineRegular } from '@dungsil/dsh-ui/icons'
 import { styles } from './styles.js'
+import type { ModelProviderGroup } from './catalog.js'
 import { registerRetention } from './retention.js'
 import { availableFavorite, createFavoriteStore, nextFavorite, sameFavorite } from './favorites.js'
 import { transition } from './interaction.js'
@@ -203,7 +204,8 @@ export function apply(ctx: Context) {
     const subscribe = useCallback((listener: () => void) => directory.store.subscribe(listener), [directory])
     const getSnapshot = useCallback(() => directory.store.getSnapshot(), [directory])
     const state = useSyncExternalStore(subscribe, getSnapshot)
-    const group = state.groups.find((item) => item.id === state.current?.provider)
+    const groups: readonly ModelProviderGroup[] = state.groups
+    const group = groups.find((item) => item.id === state.current?.provider)
     const model = group?.models.find((item) => item.id === state.current?.model)
     return { directory, state, model }
   }
