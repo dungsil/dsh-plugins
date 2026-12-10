@@ -20,7 +20,7 @@ async function fixture(t, { files = { [`package/bin/${name}`]: native } } = {}) 
     await writeFile(join(source, path), body)
   }
   const archive = join(root, 'fixture.tgz')
-  c({ gzip: true, cwd: source, file: archive, sync: true }, Object.keys(files))
+  await c({ gzip: true, cwd: source, file: archive }, Object.keys(files))
   const bytes = await readFile(archive)
   const integrity = createHash('sha512').update(bytes).digest('base64')
   const directory = join(root, 'cache')

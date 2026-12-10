@@ -3,7 +3,6 @@ import { createReadStream } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
-import { pipeline } from 'node:stream/promises'
 import { x } from 'tar'
 
 const VERSION = '0.38.1'
@@ -153,31 +152,30 @@ export function createBrowserInstaller(options: InstallerOptions = {}): (signal:
         await mkdir(extracted)
         let count = 0
         let invalidEntry = false
-        await pipeline(
-          createReadStream(archive),
-          x({
-            cwd: extracted,
-            strip: 2,
-            strict: true,
-            preservePaths: false,
-            filter: (path, entry) => {
-              if (path !== `package/bin/${name}`) return false
-              count++
-              if (
-                !('type' in entry) ||
-                entry.type !== 'File' ||
-                entry.size <= 0 ||
-                entry.size > MAX_EXECUTABLE ||
-                count !== 1
-              ) {
-                invalidEntry = true
-                return false
-              }
-              return true
-            },
-          }),
-          { signal }
-        )
+        await x({
+          // tar 8은 쓰기 스트림을 돌려주지 않으므로, 중단 신호를 읽기 스트림에 걸어 입력으로 넘긴다.
+          input: createReadStream(archive, { signal }),
+          file: archive,
+          cwd: extracted,
+          strip: 2,
+          strict: true,
+          preservePaths: false,
+          filter: (path, entry) => {
+            if (path !== `package/bin/${name}`) return false
+            count++
+            if (
+              !('type' in entry) ||
+              entry.type !== 'File' ||
+              entry.size <= 0 ||
+              entry.size > MAX_EXECUTABLE ||
+              count !== 1
+            ) {
+              invalidEntry = true
+              return false
+            }
+            return true
+          },
+        })
         if (invalidEntry) throw new Error('Invalid agent-browser native executable entry')
         if (count !== 1) throw new Error(`agent-browser archive is missing ${name}`)
         const native = join(extracted, basename(name))

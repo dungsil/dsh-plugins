@@ -16,11 +16,13 @@ import * as Filesystem from '@deepseek-ai/dsh-skill-filesystem'
 import * as plugin from '../dist/index.js'
 
 const method = 'dungsil-ui-setting-skills/list'
-// WSL hands folders to Explorer instead of xdg-open, so the xdg-open stub below never runs there.
-const wsl =
-  Boolean(process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP) || release().toLowerCase().includes('microsoft')
 const url = `http://localhost/api/${method}`
 const owner = { principal: { kind: 'owner' }, interactions: 'answer' }
+
+// WSL에서는 openNativePath가 xdg-open 대신 wslpath와 실제 explorer.exe를 실행해 Windows에 오류 창을 띄운다.
+const wsl =
+  process.platform === 'linux' &&
+  (Boolean(process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP) || release().toLowerCase().includes('microsoft'))
 
 async function fixture(t, withRegistry = false) {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'dsh-skills-test-')))

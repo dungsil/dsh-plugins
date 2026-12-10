@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v5.0.0
         with:
           node-version: 26.13.0
+          # 이 잡은 Node만 쓰므로 pnpm이 필요한 패키지 매니저 캐시를 끈다.
+          package-manager-cache: false
       - name: Check PR title
         run: node tools/repo-policy/src/cli.mjs pr-title --text "$PR_TITLE"
         env:
