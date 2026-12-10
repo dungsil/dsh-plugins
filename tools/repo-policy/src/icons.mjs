@@ -100,6 +100,8 @@ export function pathEndpoints(d) {
     if (upper === 'Z') {
       x = startX
       y = startY
+      // Z takes no arguments; a number right after it would never be consumed.
+      if (index < tokens.length && !isCommand(tokens[index])) throw new Error('Z 명령 뒤에는 인자를 둘 수 없습니다.')
       continue
     }
     const args = []

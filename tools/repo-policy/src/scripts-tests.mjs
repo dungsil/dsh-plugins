@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { dirname, join, posix } from 'node:path'
+import { join, posix } from 'node:path'
 import { isTestFile, listRepoFiles } from './files.mjs'
 import { maskNonCode } from './source.mjs'
 
@@ -30,7 +30,8 @@ export function checkTestImports(file, source) {
     // Skip import-like text inside strings, comments and templates (e.g. test fixtures).
     if (masked[match.index] !== source[match.index]) continue
     const specifier = match[2]
-    const resolved = specifier.startsWith('.') ? posix.normalize(posix.join(dirname(file), specifier)) : specifier
+    // Repository file paths always use `/`, so resolve them with posix rules on every platform.
+    const resolved = specifier.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file), specifier)) : specifier
     if (resolved.startsWith('scripts/') || specifier.includes('/scripts/')) {
       violations.push({ file, message: `${specifier}을(를) 가져옵니다. ${SCRIPTS_MESSAGE}` })
     }

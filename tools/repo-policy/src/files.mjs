@@ -41,7 +41,7 @@ export function globToRegExp(glob) {
     } else if (char === '*') {
       source += '[^/]*'
     } else {
-      source += char.replace(/[.+?^${}()|[\]\\]/u, '\\$&')
+      source += char.replace(/[.+?^${}()|[\]\\]/gu, '\\$&')
     }
   }
   return new RegExp(`^${source}$`, 'u')

@@ -75,6 +75,9 @@ export function checkMarket(file, manifest) {
   const market = manifest.market
   // `market: false` keeps a package out of the marketplace index.
   if (market === undefined || market === false) return []
+  if (market === null || typeof market !== 'object') {
+    return [{ file, message: 'market는 객체이거나 false여야 합니다.' }]
+  }
   const violations = []
   for (const field of ['title', 'description']) {
     const value = market[field]

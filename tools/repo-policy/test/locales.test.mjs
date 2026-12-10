@@ -45,3 +45,8 @@ await test('market 제목과 설명에 en, ko, zh 번역이 없으면 거부한�
   assert.equal(violations.length, 2)
   assert.match(violations[0].message, /market\.title에 zh/u)
 })
+
+await test('market가 null이거나 객체가 아니면 예외 없이 거부한다', () => {
+  assert.equal(checkMarket('package.json', { market: null }).length, 1)
+  assert.equal(checkMarket('package.json', { market: 'A' }).length, 1)
+})

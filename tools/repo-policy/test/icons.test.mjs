@@ -73,6 +73,15 @@ await test('path 끝점을 상대 명령과 arc 플래그까지 절대 좌표로
   ])
 })
 
+await test('Z 명령 뒤에 인자가 오면 멈추지 않고 오류를 던진다', () => {
+  assert.throws(() => pathEndpoints('M2 2L4 4z 5 5'), /Z 명령 뒤에는 인자를 둘 수 없습니다/u)
+  assert.deepEqual(pathEndpoints('M2 2L4 4zM6 6'), [
+    [2, 2],
+    [4, 4],
+    [6, 6],
+  ])
+})
+
 await test('플러그인 src 안의 SVG만 거부하고 패키지 로고는 허용한다', () => {
   const violations = checkSvgPlacement([
     'packages/a/src/icons/x.svg',
