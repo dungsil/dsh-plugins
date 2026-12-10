@@ -68,21 +68,9 @@
     "transport": "Transport",
     "url": "Server URL",
     "urlHint": "An http:// or https:// MCP endpoint. The saved URL is hidden to protect embedded credentials.",
-    "watchFailed": "Live status is unavailable. Refresh to reconnect.",
-    "workspace.empty": "No MCP servers are registered.",
-    "workspace.globalDisabled": "Turned off in global settings",
-    "workspace.inherited": "Inherited",
-    "workspace.intro": "Hide MCP servers from agents that run in this workspace. Servers keep running for other workspaces.",
-    "workspace.loadFailed": "Could not load this workspace's settings.",
-    "workspace.overridden": "Overridden",
-    "workspace.reset": "Reset",
-    "workspace.saveFailed": "Could not save the workspace setting. Try again.",
-    "workspace.unavailable": "Not currently registered",
-    "workspace.watchFailed": "Could not read the MCP server list. Retrying…"
+    "watchFailed": "Live status is unavailable. Refresh to reconnect."
   },
   "reset": {
-    "changed": "Modificado",
-    "restoreDefault": "Restaurar valor predeterminado",
-    "restoreEnabled": "{name}: restaurar activación predeterminada"
+    "restoreDefault": "Restaurar valor predeterminado"
   }
 }

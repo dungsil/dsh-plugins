@@ -30,7 +30,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 
 /** English copy; also the fallback every other language resolves against. */
-export const en: Record<SidebarInboxKey, string> = {
+const en: Record<SidebarInboxKey, string> = {
   'heading.working': 'Working',
   'heading.archived': 'Archived',
   'sort.agentActivity': 'Agent activity',
@@ -46,7 +46,7 @@ export const en: Record<SidebarInboxKey, string> = {
 }
 
 /** Korean copy, shipped with the plugin so the Korean UI language pack is optional. */
-export const ko: Record<SidebarInboxKey, string> = {
+const ko: Record<SidebarInboxKey, string> = {
   'heading.working': '작업 중',
   'heading.archived': '보관됨',
   'sort.agentActivity': '에이전트 활동',
@@ -61,7 +61,7 @@ export const ko: Record<SidebarInboxKey, string> = {
   'snooze.tomorrow': '내일 아침까지',
 }
 
-export const zh: Record<SidebarInboxKey, string> = {
+const zh: Record<SidebarInboxKey, string> = {
   'heading.working': '进行中',
   'heading.archived': '已归档',
   'heading.snoozed': '已暂时隐藏',

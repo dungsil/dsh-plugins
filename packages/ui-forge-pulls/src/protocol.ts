@@ -2,12 +2,6 @@ export const channel = '/api'
 export const method = 'dungsil-forge-pulls/pull-requests/list'
 export const actionMethod = 'dungsil-forge-pulls/pull-requests/action'
 
-export interface GitContext {
-  operation: 'push' | 'pr'
-  headSha: string
-  dirty: boolean
-}
-
 export type MergeMethod = 'merge' | 'squash' | 'rebase'
 
 export interface RequestAction {

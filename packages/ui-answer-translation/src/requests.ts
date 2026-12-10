@@ -22,12 +22,14 @@ export class TranslationRequests {
   private readonly entries = new Map<string, Entry>()
   private readonly expanded = new Map<string, boolean>()
   private readonly listeners = new Set<() => void>()
+  private readonly run: (key: string, signal: AbortSignal) => Promise<string>
+  private readonly limit: number
   private disposed = false
 
-  constructor(
-    private readonly run: (key: string, signal: AbortSignal) => Promise<string>,
-    private readonly limit = 200
-  ) {}
+  constructor(run: (key: string, signal: AbortSignal) => Promise<string>, limit = 200) {
+    this.run = run
+    this.limit = limit
+  }
 
   status(key: string): TranslationStatus {
     return this.entries.get(key)?.status ?? IDLE

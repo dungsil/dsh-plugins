@@ -68,21 +68,9 @@
     "transport": "连接方式",
     "url": "服务器 URL",
     "urlHint": "HTTP 或 HTTPS MCP 地址。为保护可能包含的凭据，默认隐藏已保存的 URL。",
-    "watchFailed": "无法接收实时状态。请刷新以重新连接。",
-    "workspace.empty": "尚未注册 MCP 服务器。",
-    "workspace.globalDisabled": "全局设置中已关闭",
-    "workspace.inherited": "已继承",
-    "workspace.intro": "在此工作区的代理中隐藏 MCP 服务器。服务器仍为其他工作区运行。",
-    "workspace.loadFailed": "无法加载此工作区的设置。",
-    "workspace.overridden": "已覆盖",
-    "workspace.reset": "重置",
-    "workspace.saveFailed": "无法保存工作区设置，请重试。",
-    "workspace.unavailable": "当前未注册",
-    "workspace.watchFailed": "无法读取 MCP 服务器列表，正在重试…"
+    "watchFailed": "无法接收实时状态。请刷新以重新连接。"
   },
   "reset": {
-    "changed": "已更改",
-    "restoreDefault": "恢复默认值",
-    "restoreEnabled": "{name}：恢复默认启用设置"
+    "restoreDefault": "恢复默认值"
   }
 }

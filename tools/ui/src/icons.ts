@@ -1,6 +1,5 @@
 import { createElement } from 'react'
 import languagesIconSvg from './icons/languages.svg'
-import resetIconSvg from './icons/rotate-ccw.svg'
 import starIconSvg from './icons/star.svg'
 import bellSvg from './icons/bell.svg'
 import bellOffSvg from './icons/bell-off.svg'
@@ -19,30 +18,21 @@ export { default as circleMinusIconSvg } from './icons/circle-minus.svg'
 
 export {
   IconBranchOutlineRegular,
-  IconCheckCircleOutlineRegular,
   IconCheckOutlineRegular,
   IconChevronDownOutlineRegular,
   IconChevronLeftOutlineRegular,
   IconChevronRightOutlineRegular,
   IconClockOutlineRegular,
-  IconCloseOutlineRegular,
-  IconDataOutlineRegular,
-  IconCopyOutlineRegular,
   IconFolderOpenOutlineRegular,
-  IconGlobeOutlineRegular,
   IconGaugeOutlineRegular,
   IconLinkOutlineRegular,
   IconLoadingOutlineRegular,
   IconPlayOutlineRegular,
   IconPlusOutlineRegular,
-  IconQuestionOutlineRegular,
   IconRefreshOutlineRegular,
-  IconRightUpOutlineRegular,
   IconSearchOutlineRegular,
   IconSkillOutlineRegular,
-  IconStopFillRegular,
   IconWarningTriangleOutlineRegular,
-  IconWrapLinesOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 
 function svgIcon(svg: string) {
@@ -53,10 +43,6 @@ function svgIcon(svg: string) {
     // Formatting whitespace would otherwise become text inside the host element.
     dangerouslySetInnerHTML: { __html: svg.trim().replace(/>\s+</g, '><') },
   })
-}
-
-export function IconResetOutlineRegular() {
-  return svgIcon(resetIconSvg)
 }
 
 export function IconLanguagesOutlineRegular() {

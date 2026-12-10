@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { capWorktrees, parseWorktreeList, worktreePage } from '../src/worktree-list.ts'
+import { capWorktrees, parseWorktreeList } from '../src/worktree-list.ts'
 
 const root = process.platform === 'win32' ? 'C:\\repo' : '/repo'
 
@@ -27,9 +27,4 @@ await test('상한 밖의 현재 워크트리는 목록에 남긴다', () => {
   const result = capWorktrees(entries, entries[54])
   assert.equal(result.length, 50)
   assert.equal(result[49], entries[54])
-})
-
-await test('각 페이지에서 현재 워크트리를 빠뜨리지 않는다', () => {
-  const entries = Array.from({ length: 9 }, (_, index) => ({ index }))
-  assert.deepEqual(worktreePage(entries, entries[7], 1), [entries[7], entries[5], entries[6], entries[8]])
 })

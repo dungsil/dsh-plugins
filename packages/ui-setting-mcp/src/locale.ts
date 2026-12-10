@@ -12,7 +12,6 @@ export const translations = { en, ko, zh, ja, es, fr, de, pt, ru }
 export type McpKey = keyof typeof en.ui
 export type ResetKey = keyof typeof en.reset
 export type McpTranslate = (key: McpKey, values?: Readonly<Record<string, string>>) => string
-export type ResetTranslate = (key: ResetKey, values?: Readonly<Record<string, string>>) => string
 export function formatCopy(value: string, params?: Readonly<Record<string, string>>): string {
   if (!params) return value
   return value.replace(/\{([A-Za-z0-9_]+)\}/gu, (all, key: string) => params[key] ?? all)
