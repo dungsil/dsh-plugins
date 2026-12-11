@@ -105,10 +105,16 @@ await test('해제하면 원래 해석기를 복원하고 다른 주체가 덮�
   assert.equal(second.resolveText, overwritten)
 })
 
-await test('아홉 로케일 메타데이터는 같은 키 구조와 비어 있지 않은 문구를 가진다', async () => {
+await test('모든 로케일 메타데이터는 마켓 언어와 일치하고 같은 키 구조와 비어 있지 않은 문구를 가진다', async () => {
   const dir = new URL('../locale/', import.meta.url)
   const files = (await readdir(dir)).filter((file) => file.endsWith('.json')).sort()
-  assert.equal(files.length, 9)
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.deepEqual(
+    files,
+    Object.keys(manifest.market.title)
+      .map((language) => `${language}.json`)
+      .sort()
+  )
   const shape = (value) =>
     Object.fromEntries(
       Object.entries(value).map(([key, item]) => [

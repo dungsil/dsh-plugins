@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import test from 'node:test'
 import fc from 'fast-check'
 import { c } from 'tar'
@@ -31,7 +31,7 @@ const signal = () => new AbortController().signal
 const stagingLeft = async (directory) =>
   (await readdir(directory).catch(() => [])).some((entry) => entry.startsWith('.staging-'))
 
-await test('지원 플랫폼·아키텍처 조합만 이름을 만들고 Windows arm64는 x64 실행 파일을 고른다', () => {
+await test('지원 플랫폼·아키텍처 조합만 이름을 만들고 Windows arm64는 x64 실행 파일을 고른다', async (t) => {
   const platforms = ['darwin', 'linux', 'win32', 'freebsd', 'android', '']
   const arches = ['x64', 'arm64', 'ia32', 'arm', '']
   for (const platform of platforms) {
@@ -45,6 +45,17 @@ await test('지원 플랫폼·아키텍처 조합만 이름을 만들고 Windows
       assert.equal(typeof create(), 'function', `${platform}-${arch}`)
     }
   }
+
+  const f = await fixture(t)
+  const installed = await createBrowserInstaller({
+    directory: f.directory,
+    platform: 'win32',
+    arch: 'arm64',
+    integrity: f.integrity,
+    fetch: async () => new Response(f.bytes),
+  })(signal())
+  assert.equal(basename(installed), name)
+  assert.deepEqual(await readFile(installed), native)
 })
 
 await test('무결성 값은 sha512 base64 형식일 때만 허용한다', () => {
