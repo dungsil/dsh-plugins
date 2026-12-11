@@ -38,9 +38,3 @@ export function validSettings(value: unknown, kind?: SettingsEntry['kind']): val
     directory.split('/').every((part) => part.length > 0 && part !== '.' && part !== '..')
   )
 }
-
-export interface SavePayload {
-  id: string
-  revision: string
-  settings: SettingsEntry['settings']
-}

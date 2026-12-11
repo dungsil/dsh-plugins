@@ -44,11 +44,3 @@ export function capWorktrees<T>(entries: readonly T[], current: T | undefined, l
   }
   return visible
 }
-
-/** Display at most one page, retaining the selected entry on every page. */
-export function worktreePage<T>(entries: readonly T[], current: T | undefined, page: number, size = 5): T[] {
-  const others = current === undefined ? entries : entries.filter((entry) => entry !== current)
-  const offset = Math.max(0, Math.floor(page)) * size
-  const visible = others.slice(offset, offset + size)
-  return current !== undefined && entries.includes(current) ? [current, ...visible] : visible
-}

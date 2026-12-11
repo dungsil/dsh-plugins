@@ -68,21 +68,9 @@
     "transport": "연결 방식",
     "url": "서버 URL",
     "urlHint": "HTTP 또는 HTTPS MCP 주소. 포함된 자격 증명을 보호하기 위해 저장된 URL을 가립니다.",
-    "watchFailed": "실시간 상태를 받을 수 없습니다. 새로고침하여 다시 연결하세요.",
-    "workspace.empty": "등록된 MCP 서버가 없습니다.",
-    "workspace.globalDisabled": "전역 설정에서 꺼져 있음",
-    "workspace.inherited": "상속됨",
-    "workspace.intro": "이 작업 공간에서 도는 에이전트에게서 MCP 서버를 숨깁니다. 서버는 다른 작업 공간을 위해 계속 실행됩니다.",
-    "workspace.loadFailed": "이 작업 공간의 설정을 불러오지 못했습니다.",
-    "workspace.overridden": "재정의됨",
-    "workspace.reset": "초기화",
-    "workspace.saveFailed": "작업 공간 설정을 저장하지 못했습니다. 다시 시도하세요.",
-    "workspace.unavailable": "현재 등록되어 있지 않음",
-    "workspace.watchFailed": "MCP 서버 목록을 읽지 못했습니다. 다시 시도하는 중…"
+    "watchFailed": "실시간 상태를 받을 수 없습니다. 새로고침하여 다시 연결하세요."
   },
   "reset": {
-    "changed": "변경됨",
-    "restoreDefault": "기본값으로 복원",
-    "restoreEnabled": "{name}: 사용 설정 기본값으로 복원"
+    "restoreDefault": "기본값으로 복원"
   }
 }

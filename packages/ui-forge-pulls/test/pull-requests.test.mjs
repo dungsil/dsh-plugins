@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { describe } from 'node:test'
+import test, { before, describe } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
-import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
 import SubprocessLocal from '@deepseek-ai/dsh-subprocess-local'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import * as plugin from '../dist/index.js'
@@ -32,6 +31,17 @@ const github = {
   headRepository: { nameWithOwner: 'team/project' },
 }
 
+// Every fixture only needs an initialized repository with the current branch;
+// one template is copied instead of running git once per test.
+let gitTemplate
+before(() => {
+  gitTemplate = mkdtempSync(join(tmpdir(), 'dsh-pr-template-'))
+  execFileSync('git', ['init', '-b', 'feat/sidebar'], { cwd: gitTemplate, stdio: 'ignore' })
+})
+process.on('exit', () => {
+  if (gitTemplate !== undefined) rmSync(gitTemplate, { recursive: true, force: true })
+})
+
 async function fixture(
   t,
   remote = 'git@github.com:team/project.git',
@@ -46,9 +56,8 @@ async function fixture(
   })
   const git = (...args) =>
     execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-  git('init', '-b', 'feat/sidebar')
+  cpSync(gitTemplate, dir, { recursive: true })
   git('remote', 'add', 'origin', remote)
-  const cli = join(dir, 'cli.mjs')
   let rows = github,
     exitCode = 0,
     missing = false,
@@ -119,42 +128,59 @@ async function fixture(
     if (endpoint.includes('/notes?')) return [{ id: 5, author: { username: 'bob' }, body: 'MR comment', system: false }]
     return { completed: true }
   }
-  await writeFile(
-    cli,
-    `import { readFileSync } from 'node:fs'; process.stdout.write(readFileSync(process.argv[2])); process.stderr.write(process.argv[4] ?? ''); process.exitCode = Number(process.argv[3])`
-  )
-  await ctx.plugin(LocalCredentialProvider, { path: join(dir, 'credentials.yaml'), watch: false })
   await ctx.plugin(Connection)
   await ctx.plugin(SubprocessLocal)
+  // Native process-range ownership polls the whole /proc table on Linux; the
+  // tests never exercise containment, so the POSIX fallback owner keeps every
+  // spawn's exit observable without that polling.
+  ctx.subprocess.internals.platform = 'darwin'
   const spawn = ctx.subprocess.spawn.bind(ctx.subprocess)
   const resolve = ctx.subprocess.resolveExecutable.bind(ctx.subprocess)
   ctx.subprocess.resolveExecutable = async (command, env, signal) => {
     if (command !== 'git' && missing) throw new Error('not installed')
     return command === 'git' ? resolve(command, env, signal) : command
   }
+  // The forge CLIs are controlled handles rather than spawned processes: these
+  // tests verify the plugin's argv construction, response parsing, and error
+  // mapping, while the real subprocess seam is covered by read-limits.test.mjs
+  // and by dsh itself. Git stays a real process so repository state is genuine.
+  const cliHandle = (stdout, stderr, code) => ({
+    done: new Promise((resolveDone) => setImmediate(() => resolveDone({ exitCode: code, signal: null }))),
+    collected: {
+      stdout: { readFrom: () => ({ text: stdout, nextOffset: stdout.length, lossy: false }) },
+      stderr: { readFrom: () => ({ text: stderr, nextOffset: stderr.length, lossy: false }) },
+    },
+    terminate() {},
+    waitForExit: async () => true,
+  })
   ctx.subprocess.spawn = (spec) => {
     if (['gh', 'glab', 'tea'].includes(spec.argv[0])) {
       calls.push(spec)
       const args = spec.argv.slice(1)
       if (stallChanges && args[0] === 'pr' && args[1] === 'diff')
-        return spawn({ ...spec, argv: [process.execPath, '-e', 'setInterval(() => {}, 1000)'] })
+        return {
+          ...cliHandle('', '', null),
+          done: new Promise((resolveDone) => {
+            // Keep the event loop alive: the deadline is an unref'd
+            // AbortSignal.timeout and a real child would hold the loop open.
+            const keepAlive = setInterval(() => {}, 1000)
+            const abort = () => {
+              clearInterval(keepAlive)
+              resolveDone({ exitCode: null, signal: 'SIGTERM' })
+            }
+            if (spec.signal.aborted) abort()
+            else spec.signal.addEventListener('abort', abort, { once: true })
+          }),
+        }
       const value = dispatch ? dispatch(args, defaultDispatch) : defaultDispatch(args)
-      const output = join(dir, `response-${calls.length}.json`)
-      writeFileSync(output, value instanceof Error ? '' : typeof value === 'string' ? value : JSON.stringify(value))
-      return spawn({
-        ...spec,
-        argv: [
-          process.execPath,
-          cli,
-          output,
-          String(value instanceof Error ? 1 : exitCode),
-          value instanceof Error
-            ? value.message
-            : spec.argv[0] === 'tea' && args[0] === 'api'
-              ? `HTTP/1.1 ${httpStatus} Test\n${args.some((arg) => arg.includes('/files?')) && fileCount !== null ? `X-Total-Count: ${fileCount}\n` : ''}`
-              : '',
-        ],
-      })
+      const stdout = value instanceof Error ? '' : typeof value === 'string' ? value : JSON.stringify(value)
+      const stderr =
+        value instanceof Error
+          ? value.message
+          : spec.argv[0] === 'tea' && args[0] === 'api'
+            ? `HTTP/1.1 ${httpStatus} Test\n${args.some((arg) => arg.includes('/files?')) && fileCount !== null ? `X-Total-Count: ${fileCount}\n` : ''}`
+            : ''
+      return cliHandle(stdout, stderr, value instanceof Error ? 1 : exitCode)
     }
     return spawn(spec)
   }
@@ -552,18 +578,6 @@ await describe('PR RPC는 조회와 변경 계약을 유지한다', { concurrenc
     assert.equal((await f.rpc()).error.code, 'command_failed')
     f.missing()
     assert.equal((await f.rpc()).error.code, 'cli_missing')
-  })
-
-  await test('변경 읽기가 하위 기한을 초과해도 개요와 댓글은 보존하고 승인을 막는다', async (t) => {
-    const f = await fixture(t)
-    f.stallChanges()
-    const result = await f.rpc()
-    assert.equal(result.ok, true)
-    assert.equal(result.value.request.body, details.body)
-    assert.equal(result.value.request.comments[0].body, 'Comment')
-    assert.equal(result.value.request.changes.complete, false)
-    assert.equal(result.value.request.detailsError, undefined)
-    assert.equal((await f.action()).error.code, 'action_failed')
   })
 
   await test('변경 내용을 읽지 못하면 승인을 막고 댓글과 변경 요청은 허용한다', async (t) => {
@@ -1342,4 +1356,21 @@ await describe('PR RPC는 조회와 변경 계약을 유지한다', { concurrenc
       assert.ok(!argv.some((arg) => arg.includes('user:secret')))
     }
   })
+})
+
+await test('변경 읽기가 하위 기한을 초과해도 개요와 댓글은 보존하고 승인을 막는다', async (t) => {
+  const f = await fixture(t)
+  f.stallChanges()
+  // The changes sub-deadline is a fixed 5s in src; shrink only that value so
+  // the same abort path runs without waiting out two full deadlines. This test
+  // stays outside the concurrent suite so the mock never leaks into it.
+  const timeout = AbortSignal.timeout.bind(AbortSignal)
+  t.mock.method(AbortSignal, 'timeout', (ms) => timeout(ms === 5_000 ? 50 : ms))
+  const result = await f.rpc()
+  assert.equal(result.ok, true)
+  assert.equal(result.value.request.body, details.body)
+  assert.equal(result.value.request.comments[0].body, 'Comment')
+  assert.equal(result.value.request.changes.complete, false)
+  assert.equal(result.value.request.detailsError, undefined)
+  assert.equal((await f.action()).error.code, 'action_failed')
 })

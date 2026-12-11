@@ -24,17 +24,6 @@ export type ActionErrorCode =
   | 'pr-unavailable'
   | 'pr-failed'
 
-export interface CommitResult {
-  commit: string
-  subject: string
-  pushed: boolean
-}
-
-export interface PrResult {
-  url: string
-  reused: boolean
-}
-
 /* Worktree integration into the original checkout. */
 export type MergeMethod = 'merge' | 'rebase' | 'squash'
 export type IntegrationMethod = 'ff' | 'cherry-pick' | MergeMethod
