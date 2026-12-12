@@ -8,9 +8,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Context } from '@deepseek-ai/cordis'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import ToolRuntime, { projectToolSchema } from '@deepseek-ai/dsh-tools'
 import * as plugin from '../dist/index.js'
+
+// alpha.4에서 `ctx.tools.schemas()`가 사라져 루트 레지스트리 정의를 모델용 스키마로 직접 투영한다.
+const schemas = (ctx) => ctx.tools.getAll().map((definition) => projectToolSchema(definition, false))
 
 await test('도구 런타임을 통해 추가와 삭제를 포함한 정확한 과거 조각과 근거를 기록한다', async (t) => {
   const ctx = new Context()
@@ -18,7 +21,7 @@ await test('도구 런타임을 통해 추가와 삭제를 포함한 정확한 �
   await ctx.plugin(Projections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   const fork = ctx.plugin(plugin)
   await fork
   const run = async (args) => {
@@ -74,7 +77,7 @@ await test('최종 답변 직전 사용 지침과 도구 설명을 등록하고 
   await ctx.plugin(Projections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   // DSH 0.2.3 adds a fresh `systemUpdates` callback to every assembly, so compare the prompt data only.
   const assemble = async () => {
     const { systemUpdates: _, ...prompt } = await ctx.systemPrompt.assemble()
@@ -98,7 +101,7 @@ await test('최종 답변 직전 사용 지침과 도구 설명을 등록하고 
   assert.match(text, /immediately below the shared DSH diff block/u)
   assert.match(text, /Report validation limits in the final response/u)
   assert.match(text, /does not replace testing or that response/u)
-  const schema = ctx.tools.schemas().find((tool) => tool.name === 'diff_note')
+  const schema = schemas(ctx).find((tool) => tool.name === 'diff_note')
   assert.ok(schema)
   assert.match(schema.description, /only immediately before the final response/u)
   assert.match(schema.description, /after requested changes and feasible validation are complete; never during work/u)
@@ -111,7 +114,7 @@ await test('최종 답변 직전 사용 지침과 도구 설명을 등록하고 
   const reloaded = ctx.plugin(plugin)
   await reloaded
   assert.deepEqual(await assemble(), assembled)
-  assert.equal(ctx.tools.schemas().filter((tool) => tool.name === 'diff_note').length, 1)
+  assert.equal(schemas(ctx).filter((tool) => tool.name === 'diff_note').length, 1)
   await reloaded.dispose()
   assert.deepEqual(await assemble(), baseline)
 })

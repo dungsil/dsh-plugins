@@ -2,10 +2,23 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import test from 'node:test'
-import { runInNewContext } from 'node:vm'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { runInNewContext, runInThisContext } from 'node:vm'
 import { Window } from 'happy-dom'
 import * as React from 'react'
+
+const { SlotCore } = await loadSlotsRuntime()
+
+// alpha.4부터 패키지 루트는 `apply`만 내보내고 SlotCore는 브라우저 번들(`/client`)에만 있다.
+async function loadSlotsRuntime() {
+  const root = await import('@deepseek-ai/dsh-client-ui-slots')
+  if (typeof root.SlotCore === 'function') return root
+  const require = createRequire(import.meta.url)
+  const source = await readFile(require.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
+  let exports
+  const window = { __ModuleLoader__: { load: ({ factory }) => (exports = factory(require)) } }
+  runInThisContext(`(function (window) {\n${source}\n})`)(window)
+  return exports
+}
 
 const SLOT = 'conversation.chat.node'
 

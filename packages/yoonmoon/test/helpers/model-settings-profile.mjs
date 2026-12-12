@@ -3,19 +3,24 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { boot, initProfile, readProfilePatches } from '@deepseek-ai/dsh-app-boot'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
-import { mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
+import {
+  MemorySessionDataService,
+  createLiveSession,
+  mountAgentLoopTestHarness,
+} from '@deepseek-ai/dsh-agent-loop-testkit'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import ConfigEditor from '@deepseek-ai/dsh-config-editor'
 import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
 import Llm, { LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
-import Sessions, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import Sessions from '@deepseek-ai/dsh-session-store'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import Titles from '@deepseek-ai/dsh-session-title'
 import * as FirstPrompt from '@deepseek-ai/dsh-session-title-first-prompt-llm'
 import * as AllPrompts from '@deepseek-ai/dsh-session-title-all-prompts-llm'
 import Skills from '@deepseek-ai/dsh-skill'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import Tools from '@deepseek-ai/dsh-tools'
 import * as plugin from '@dungsil/dsh-plugin-model-settings'
 import { worktreeInstructions } from '@dungsil/dsh-task-prompts'
@@ -176,9 +181,11 @@ export async function profileFixture(
         await root.plugin(Skills)
         await root.plugin(SystemPrompt)
         await root.plugin(Tools)
-        await root.plugin(NativeToolExecutor)
+        await root.plugin(NativeToolRegistry)
       }
       await root.plugin(Sessions)
+      // alpha.4의 세션 저장소는 데이터 제공자를 별도 서비스로 요구한다.
+      await root.plugin(MemorySessionDataService)
       await root.plugin(AgentRegistry)
       if (yoonmoonConfig) harness = await mountAgentLoopTestHarness(root)
       await root.plugin(Titles, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
@@ -247,7 +254,7 @@ export async function profileFixture(
       return (await response.json()).result
     },
     async generate(id) {
-      const session = ctx.sessions.create(SessionId(id))
+      const session = await createLiveSession(ctx, { id: SessionId(id) })
       session.append('turn/start', { turn: 1 })
       session.append(
         'user/message',

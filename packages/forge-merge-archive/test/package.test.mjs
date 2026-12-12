@@ -16,12 +16,15 @@ await test('DSH 호스트 패키지는 dependencies가 아닌 peerDependencies�
     '@deepseek-ai/dsh-experimental-forge',
     '@deepseek-ai/dsh-experimental-forge-session',
     '@deepseek-ai/dsh-session',
+    '@deepseek-ai/dsh-session-store',
     '@deepseek-ai/dsh-workspace',
   ]) {
     assert.equal(manifest.dependencies[name], undefined, name)
     assert.ok(manifest.devDependencies[name], name)
   }
   assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-session'], '^0.2.2-rc.3 || ^0.2.3-alpha.2')
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-session-store'], '^0.2.3-alpha.4')
+  assert.equal(manifest.peerDependenciesMeta['@deepseek-ai/dsh-session-store'].optional, true)
   assert.ok(manifest.dependencies['@deepseek-ai/schemastery'])
   assert.ok(manifest.dependencies.zod)
 })
@@ -41,4 +44,10 @@ await test('빌드 산출물은 DSH 호스트 패키지를 번들에 포함하�
   }
   assert.doesNotMatch(bundle, /class SessionStore/)
   assert.doesNotMatch(bundle, /#appendRecord/)
+})
+
+await test('alpha.4 이전 호스트에서도 로드되도록 dsh-session-store를 정적으로 임포트하지 않는다', async () => {
+  const bundle = await readFile(new URL('dist/index.js', root), 'utf8')
+  assert.doesNotMatch(bundle, /from\s+["']@deepseek-ai\/dsh-session-store["']/)
+  assert.match(bundle, /await import\(/)
 })

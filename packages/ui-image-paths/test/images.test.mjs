@@ -2,49 +2,59 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import test from 'node:test'
-import { runInNewContext } from 'node:vm'
+import { runInNewContext, runInThisContext } from 'node:vm'
 import { Context } from '@deepseek-ai/cordis'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
-import { Session } from '@deepseek-ai/dsh-session'
+import { SessionId, buildSessionHeader, checkSessionLog } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as host from '../dist/index.js'
 
 const key = 'dungsil.imageDirectories'
+const { SlotCore } = await loadSlotsRuntime()
+
+// alpha.4부터 패키지 루트는 `apply`만 내보내고 SlotCore는 브라우저 번들(`/client`)에만 있다.
+async function loadSlotsRuntime() {
+  const root = await import('@deepseek-ai/dsh-client-ui-slots')
+  if (typeof root.SlotCore === 'function') return root
+  const require = createRequire(import.meta.url)
+  const source = await readFile(require.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
+  let exports
+  const window = { __ModuleLoader__: { load: ({ factory }) => (exports = factory(require)) } }
+  runInThisContext(`(function (window) {\n${source}\n})`)(window)
+  return exports
+}
+
+// alpha.4에서 `Session.create`가 사라져 메모리 데이터 위에 세션을 직접 구성한다.
+function createSession(id, meta, seed = [], inheritedEventCount) {
+  const sessionId = SessionId(id)
+  const log = checkSessionLog(sessionId, buildSessionHeader(sessionId, meta), seed, inheritedEventCount, 'snapshot')
+  return Session.fromData(new ArraySessionData(log), { mode: 'create' })
+}
 
 await test('이전 세션과 fork의 전체 디렉터리 이력을 복원하고 세션 목록에는 보내지 않는다', async (t) => {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
   await ctx.plugin(SessionProjections)
-  const session = Session.create('image-history', [], {
-    id: 'image-history',
-    version: 4,
-    createdAt: 1,
-    cwd: '/project',
-    isSeeded: false,
-  })
-  session.append('working-directory/change', { cwd: '/project/worktree-a' })
-  session.append('working-directory/change', { cwd: '/project/worktree-b' })
+  const session = createSession('image-history', { createdAt: 1, cwd: '/project', isSeeded: false })
+  // alpha.4의 새 세션은 시작 marker 없이 seq 0부터 기록하므로 append가 돌려준 seq를 기준으로 비교한다.
+  const a = session.append('working-directory/change', { cwd: '/project/worktree-a' })
+  const b = session.append('working-directory/change', { cwd: '/project/worktree-b' })
   const fork = ctx.plugin(host)
   await fork
   const expected = [
     { seq: -1, cwd: '/project' },
-    { seq: 1, cwd: '/project/worktree-a' },
-    { seq: 2, cwd: '/project/worktree-b' },
+    { seq: a.seq, cwd: '/project/worktree-a' },
+    { seq: b.seq, cwd: '/project/worktree-b' },
   ]
   assert.deepEqual(ctx.sessionProjections.snapshot(session).values[key], expected)
   assert.equal(ctx.sessionProjections.summaryKeys().has(key), false)
-  const child = Session.create(
+  const child = createSession(
     'image-child',
+    { createdAt: 2, cwd: '/project', isSeeded: true },
     session.snapshotEvents(),
-    {
-      id: 'image-child',
-      version: 4,
-      createdAt: 2,
-      cwd: '/project',
-      isSeeded: true,
-    },
     session.seq
   )
   assert.deepEqual(ctx.sessionProjections.snapshot(child).values[key], expected)

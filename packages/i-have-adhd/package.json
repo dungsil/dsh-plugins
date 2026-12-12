@@ -32,11 +32,11 @@
     "prepack": "pnpm build"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-    "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-skill-filesystem": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
+    "@deepseek-ai/cordis": "4.2.0-alpha.3",
+    "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-skill-filesystem": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
     "@dungsil/dsh-tsconfig": "workspace:*",
     "@dungsil/dsh-tsdown": "workspace:*",
     "tsdown": "0.23.7"

@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { ModelDirectory, ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
+import type { ModelDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/client'
+import type { ModelProviderGroup } from './catalog.js'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -58,7 +59,7 @@ export function selectionMemory(storage: Pick<Storage, 'getItem' | 'setItem'> | 
   }
 }
 
-function usable(value: ModelSelection | undefined, groups: ModelDirectoryState['groups']): ModelSelection | undefined {
+function usable(value: ModelSelection | undefined, groups: readonly ModelProviderGroup[]): ModelSelection | undefined {
   if (!value) return
   const model = groups.find((group) => group.id === value.provider)?.models.find((entry) => entry.id === value.model)
   if (!model) return

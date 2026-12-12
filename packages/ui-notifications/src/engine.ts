@@ -5,10 +5,14 @@ export interface Observable<T> {
   subscribe(listener: () => void): () => void
 }
 
-/** The Session list fields this feature reads; DSH rows carry more. */
+/**
+ * The Session list fields this feature reads; DSH rows carry more. `origin` is
+ * open-ended: DSH 0.2.3-alpha.4 added `'side'`, and only `'subagent'` rows are
+ * excluded from completion watching.
+ */
 export interface ListRow {
   readonly running: boolean
-  readonly origin?: 'subagent'
+  readonly origin?: string
 }
 export interface ListState {
   readonly ids: readonly string[]

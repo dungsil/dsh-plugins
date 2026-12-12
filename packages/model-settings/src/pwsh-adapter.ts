@@ -9,6 +9,20 @@ const originals = new WeakMap<ToolDefinition, PropertyDescriptor>()
 const nativeIdentities = new WeakMap<Context['fiber'], WeakSet<ToolDefinition>>()
 
 /**
+ * DSH >= 0.2.3-alpha.4 resolves `tools.get()` through the selected root registry
+ * and throws while none is loaded (or on a composition conflict). This adapter
+ * runs inside `tools/change` observers, where a throw would fail the root
+ * selection itself, so an unreadable registry reads as "no native pwsh".
+ */
+function lookup(tools: Context['tools'] | undefined, scope?: object): ToolDefinition | undefined {
+  try {
+    return tools?.get('pwsh', scope as Parameters<Context['tools']['get']>[1])
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Narrow compatibility bridge for DSH 0.2.2-rc.1: Tools retains the mutable
  * defineTool object, but exposes no public presentation transform. Decorate only
  * its configurable data description; never clone/register a replacement (which
@@ -59,9 +73,9 @@ export function createPwshInstructionsAdapter(ctx: Context, readSaved: () => str
         // Resolve the native consumer's service realm, not the settings realm.
         const tools = fiber.ctx.get('tools')
         const scope = scopeOf(fiber.ctx)
-        const definition = tools?.get('pwsh', scope)
+        const definition = lookup(tools, scope)
         // An inherited fallback is not this scoped native owner's registration.
-        if (!definition || (scope !== undefined && tools?.get('pwsh', scopeParentOf(scope)) === definition)) continue
+        if (!definition || (scope !== undefined && lookup(tools, scopeParentOf(scope)) === definition)) continue
         let identities = nativeIdentities.get(fiber)
         if (!identities) {
           identities = new WeakSet([definition])
@@ -96,13 +110,16 @@ export function createPwshInstructionsAdapter(ctx: Context, readSaved: () => str
     if (service !== 'tools' || !native(consumer)) return next()
     const tools = next() as Context['tools'] | undefined
     if (!tools) return tools
-    const register: Context['tools']['register'] = (definition, options) => {
+    // DSH <= 0.2.3-alpha.2 accepted a second `{ when }` activation argument that
+    // alpha.4 removed; forward every argument untouched so either host sees the
+    // native call exactly as made.
+    const register: Context['tools']['register'] = (definition: ToolDefinition, ...rest: unknown[]) => {
       if (definition.name === 'pwsh') {
         let identities = nativeIdentities.get(consumer.fiber)
         if (!identities) nativeIdentities.set(consumer.fiber, (identities = new WeakSet()))
         identities.add(definition)
       }
-      const dispose = tools.register(definition, options)
+      const dispose = (tools.register as (...args: unknown[]) => () => void).call(tools, definition, ...rest)
       if (decorate(definition) && !scanning) {
         scanning = true
         try {
@@ -149,7 +166,7 @@ export function createPwshInstructionsAdapter(ctx: Context, readSaved: () => str
         }
         try {
           scan()
-          const definition = ctx.get('tools')?.get('pwsh', lease.key)
+          const definition = lookup(ctx.get('tools'), lease.key)
           if (!definition) return null
           const proven = originals.has(definition) || sources().some((source) => source.definition === definition)
           return proven ? baseline(definition) : null

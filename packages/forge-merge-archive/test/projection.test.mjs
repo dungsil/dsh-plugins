@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ARCHIVED_RECORD, mergeArchiveProjection } from '../src/projection.ts'
+import { ARCHIVED_RECORD, mergeArchiveProjection, pluginRecordOf } from '../src/projection.ts'
 
 const eventOf = (type, data) => ({ data, ignorable: true, seq: 0, time: 0, type })
 const archived = (urls) => eventOf(ARCHIVED_RECORD, { urls })
@@ -39,4 +39,16 @@ await test('다른 플러그인 기록과 알아보지 못한 본문은 무시�
 await test('투영 정의는 기록 이름과 상태 버전을 고정한다', () => {
   assert.equal(mergeArchiveProjection.key, 'forgeMergeArchive')
   assert.equal(mergeArchiveProjection.stateVersion, 1)
+})
+
+await test('pluginRecordOf는 ignorable이 아니거나 plugin: 문법을 벗어난 이벤트를 기록으로 읽지 않는다', () => {
+  assert.deepEqual(pluginRecordOf({ data: { urls: [] }, ignorable: true, seq: 3, time: 9, type: ARCHIVED_RECORD }), {
+    data: { urls: [] },
+    seq: 3,
+    time: 9,
+    type: ARCHIVED_RECORD,
+  })
+  assert.equal(pluginRecordOf({ data: {}, seq: 0, time: 0, type: ARCHIVED_RECORD }), undefined)
+  assert.equal(pluginRecordOf(eventOf('plugin:Upper/Case', {})), undefined)
+  assert.equal(pluginRecordOf(eventOf('turn/start', {})), undefined)
 })
